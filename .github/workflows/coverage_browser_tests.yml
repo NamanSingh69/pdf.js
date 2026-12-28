@@ -18,6 +18,7 @@ on:
       - '.github/workflows/coverage_browser_tests.yml'
     branches:
       - master
+      - ci/mesh
   pull_request:
     paths:
       - 'gulpfile.mjs'
