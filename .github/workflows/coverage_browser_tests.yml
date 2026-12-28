@@ -23,6 +23,9 @@ jobs:
       - run: npm ci
       - name: Keep only the tests whose file can be downloaded
         run: |
+          node -e '
+            const fs=require("fs"),p="test/test_manifest.json";const m=JSON.parse(fs.readFileSync(p));
+            fs.writeFileSync(p,JSON.stringify(m.filter(t=>!t.link||!fs.readFileSync("test/"+t.file+".link","utf8").includes("web.archive.org"))))'
           (cd test && timeout 900 node test.mjs --downloadOnly --noPrompts ${{ matrix.off }} | tail -3) || true
           node -e '
             const fs=require("fs"),c=require("crypto");process.chdir("test");
@@ -34,6 +37,7 @@ jobs:
           timeout 2400 npx gulp makeref --headless -j$(nproc) ${{ matrix.off }} < /dev/null | grep -vE "TEST-PASS|TEST-SNAPSHOT" | tail -30
       - name: Compare with the change
         run: |
+          mv test/tmp test/ref
           git checkout origin/ci/mesh -- src
           timeout 2400 npx gulp browsertest --headless -j$(nproc) ${{ matrix.off }} > out.txt || true
           grep -E "UNEXPECTED|WARNING: no ref|regress|OHNOES|errors|All .*passed" out.txt | sort | head -80
